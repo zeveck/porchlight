@@ -60,8 +60,9 @@ export const HOUSEHOLDS = FAMILY.map((fam, i) => {
   const d1 = otherColors.splice(Math.floor(r() * otherColors.length), 1)[0];
   const d2 = otherColors[Math.floor(r() * otherColors.length)];
   const candidates = [fav.color, d1, d2].sort((a, b) => COLORS.indexOf(a) - COLORS.indexOf(b));
+  // a family name already ending in s ("Cinders") takes no second s
   return {
-    id: i, name: `the ${fam}s`, family: fam, fav: fav.id, dislike, dislike2, candidates,
+    id: i, name: `the ${fam.endsWith('s') ? fam : fam + 's'}`, family: fam, fav: fav.id, dislike, dislike2, candidates,
     style: Math.floor(r() * 4), tint: Math.floor(r() * 6),
     face: { eyes: i % 5, mouth: Math.floor(i / 5) % 10, brow: Math.floor(r() * 3) },
   };
