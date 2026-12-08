@@ -6,6 +6,7 @@
 ## Later requests
 - `/gamegen --feedback on --publish --no-confirm` (run for the owner on 2026-11-13): add "Report a bug" (player bug reports as GitHub issues) and publish the update.
 - 2026-11-14: Report a bug: updated to the fixed form (gh-feedback 2026.11.14)
+- `/gamegen:gamegen --fix all --publish --no-confirm --out porchlight` (2026-12-08) — #1: The Cinders show as "the Cinderss" (https://github.com/zeveck/porchlight/issues/1)
 
 ## Settings
 - Platform: both (default) · Target: web (default) · Scope: medium (default; the request is content-heavy, so 50 costumes are made in sprite sheets) · Budget: $20 (default) · Rounds: 2
@@ -26,3 +27,8 @@
 - [x] 6 Play-test — nights 1 (fresh save, tutorial), 4 (seed 4001) and 8 (seed 8001, full collection) finished by the real-key driver (design/solutions/driver.js); rules-test.js checks knocks/powers/float; phone landscape+portrait, touch stick + 2-finger A; save/mute persist; offline ?sw=1 OK; 1600-seed generator test 0 failures. Fixed: lit-house priority over kids, door-step priority, dropped key presses on frames with no update, tutorial prompt position on touch.
 - [x] 7 Final review — 2 must-fix + 15 others fixed and re-verified (see REVIEW_LOG.md)
 - [x] 8 Wrap up — social card, README, Pages workflow, game served
+
+## Fix (2026-12-08): issue #1, then publish
+
+- [x] #1 household plural: a family name ending in s takes no second s (data.js; 9608b7f). Text-only proof: collection screen with the Cinders focused ("The Cinders love the Knight. Jack collected!"), no console errors; the porch prompt uses the same name. Random draws unchanged, so no replays. Fresh review: no defects.
+- [x] pages.yml moved to the current two-job template (cache exclusions kept); published 2026-12-08, live check desktop + phone, issue closed by the push.
