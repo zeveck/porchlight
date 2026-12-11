@@ -75,6 +75,12 @@ the candy haul.
 - **Knock, trade or choose:** Space (or E, or Enter).
 - **Costume power:** Shift (or Q).
 - **Map:** Tab (or N). **Pause:** Esc or P. **Mute:** M.
+- **Controller:** plug in a PS5 controller (USB or Bluetooth) and press any
+  button; it works best in Chrome or Edge. Xbox, Switch and other controllers
+  work too, with their own button names.
+  - **Left stick or d-pad:** move. **✕:** knock, trade or choose. **○:** back.
+  - **□:** costume power. **△:** map. **Options:** pause.
+  - **R1:** finish the night, once you've lit enough jacks.
 - On a phone, drag anywhere on the left side to walk, and tap **A** to knock
   or trade. It works held sideways or upright. You can install it from your
   browser's menu to play full screen, even offline.

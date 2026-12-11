@@ -3,7 +3,8 @@ import { COSTUMES, KINDS, COLORS, FINALE } from './data.js';
 import { SPR } from './render.js';
 import { drawCandy, drawPumpkin, canvas, drawPile } from './art.js';
 import { TILE } from './town.js';
-import { ui } from './ui.js';
+import { ui, padOn } from './ui.js';
+import { BTN } from './gamepad.js';
 
 const MOVES = ['Lean', 'Shuffle', 'Spin', 'Claw', 'Freeze!'];
 
@@ -109,11 +110,11 @@ export function drawFinaleUi(f, LW, LH, S) {
   else if (b < 96) {
     const mv = Math.min(4, Math.floor((b - 16) / 16));
     ui.text(MOVES[mv], LW / 2, S.t + 22, 12, '#ffd25e', 'center');
-    ui.text('Press A / Space on the beat: BOO!', LW / 2, S.t + 36, 8, '#f2ead8', 'center');
+    ui.text(padOn() ? `Press ${BTN.bottom} on the beat: BOO!` : 'Press A / Space on the beat: BOO!', LW / 2, S.t + 36, 8, '#f2ead8', 'center');
     ui.text(`BOO hits: ${f.hits}`, LW - S.r - 8, S.t + 18, 8, '#9fe0a0', 'right');
   } else ui.text('Share the haul!', LW / 2, S.t + 22, 12, '#ffd25e', 'center');
   if (f.booText > 0) ui.text('BOO!', LW / 2, LH * 0.3, 18 + f.booText * 8, `rgba(242,234,216,${f.booText})`, 'center');
-  return ui.button('fin-skip', 'Skip (Esc)', LW - S.r - 76, LH - S.b - 26, 70, 18, { noPulse: true });
+  return ui.button('fin-skip', padOn() ? `Skip ${BTN.options}` : 'Skip (Esc)', LW - S.r - 76, LH - S.b - 26, 70, 18, { noPulse: true });
 }
 
 function easeOut(t) { return 1 - (1 - t) * (1 - t); }

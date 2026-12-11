@@ -1,4 +1,6 @@
-// One input layer: keyboard, touch thumbstick and buttons, all turned into the same actions.
+// One input layer: keyboard, touch thumbstick and buttons, controller, all turned into the same actions.
+import { pad } from './gamepad.js';
+
 const KEYMAP = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
@@ -14,6 +16,7 @@ export const input = {
   pressed: new Set(),     // latched "just pressed", cleared after each update reads them
   stick: { active: false, x: 0, y: 0, ox: 0, oy: 0, cx: 0, cy: 0, id: null },
   touchMode: false,
+  last: 'keyboard',       // 'keyboard' (or mouse) | 'touch' | 'gamepad': what the player used last
   anyKey: false,
   onFirstInput: null,
   pointerTaps: [],        // {x,y} in CSS px, consumed by UI
@@ -33,6 +36,7 @@ export const input = {
       const m = Math.hypot(dx, dy);
       if (m > 0.2) { x = dx / Math.max(1, m); y = dy / Math.max(1, m); }
     }
+    if (!x && !y) { x = pad.x; y = pad.y; }
     const m = Math.hypot(x, y);
     if (m > 1) { x /= m; y /= m; }
     return { x, y };
@@ -54,7 +58,7 @@ export function initInput(canvas, buttons) {
     const a = KEYMAP[e.code];
     if (PREVENT.has(e.code)) e.preventDefault();
     first();
-    input.anyKey = true;
+    input.anyKey = true; input.last = 'keyboard';
     if (input.touchMode && !e.repeat) setTouchMode(false);
     if (!a) return;
     if (!e.repeat) input.pressed.add(a);
@@ -70,6 +74,7 @@ export function initInput(canvas, buttons) {
   canvas.addEventListener('pointerdown', e => {
     if (forReport(e)) return;
     first();
+    input.last = e.pointerType === 'touch' ? 'touch' : 'keyboard';
     if (e.pointerType === 'touch' && !input.touchMode) setTouchMode(true);
     if (input.touchMode && input.stickEnabled && e.clientX < innerWidth * 0.45 && !input.stick.active) {
       const s = input.stick;
@@ -98,6 +103,7 @@ export function initInput(canvas, buttons) {
     el.addEventListener('pointerdown', e => {
       if (forReport(e)) return;
       first();
+      input.last = e.pointerType === 'touch' ? 'touch' : 'keyboard';
       if (e.pointerType === 'touch' && !input.touchMode) setTouchMode(true);
       input.pressed.add(action); input.held.add(action);
       el.classList.add('down');

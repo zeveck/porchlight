@@ -53,17 +53,24 @@ candy, and who leaves a trail of glowing jack-o'-lanterns behind them.
 
 Desktop:
 
-| Action | Keyboard | Mouse |
-|---|---|---|
-| Move | Arrows / WASD | — |
-| Act (light, offer a swap, knock, switch, wardrobe at home, confirm) | Space / E / Enter | click dialog buttons |
-| Use costume power | Shift / Q | — |
-| Map | Tab / N | map button |
-| Pause | Esc / P | pause button |
-| Mute | M | sound button |
-| Dialog choices | ←/→ or 1/2, Space to pick, Esc to back out | click |
-| Skip the finale dance | Esc | skip button |
-| Report a bug | Ctrl+Shift+F (F is no game key; Ctrl/Cmd combos are ignored by the game) | "Report a bug" on the title and pause menus |
+| Action | Keyboard | Mouse | Controller |
+|---|---|---|---|
+| Move | Arrows / WASD | — | left stick (analog) or d-pad |
+| Act (light, offer a swap, knock, switch, wardrobe at home, confirm) | Space / E / Enter | click dialog buttons | bottom (✕) |
+| Use costume power | Shift / Q | — | left (□) |
+| Map | Tab / N | map button | top (△) |
+| Pause | Esc / P | pause button | Options |
+| Mute | M | sound button | — (pause menu: Music, Sounds; title: Sound) |
+| Dialog choices | ←/→ or 1/2, Space to pick, Esc to back out | click | stick or d-pad, bottom (✕) to pick, right (○) to back out |
+| Skip the finale dance | Esc | skip button | Options |
+| Report a bug | Ctrl+Shift+F (F is no game key; Ctrl/Cmd combos are ignored by the game) | "Report a bug" on the title and pause menus | its menu button; right (○) closes the form |
+| Finish the night, once enough jacks are lit | at the closet | "Finish night" button | R1 |
+| Collection tabs | arrows | click | L1, R1 |
+| Back (menus, map, closet) | Esc | Back / Close button | right (○) |
+
+Controller buttons are named by position; the game shows the PlayStation, Xbox or Nintendo names, by the
+controller last used, and goes back to keys the moment a key or the mouse is used. ○ does nothing while
+walking or dancing, so it can't pause or skip the finale by accident. Unplugging it during a night pauses.
 
 Touch (shown only on touch devices):
 

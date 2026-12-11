@@ -7,10 +7,12 @@
 - `/gamegen --feedback on --publish --no-confirm` (run for the owner on 2026-11-13): add "Report a bug" (player bug reports as GitHub issues) and publish the update.
 - 2026-11-14: Report a bug: updated to the fixed form (gh-feedback 2026.11.14)
 - `/gamegen:gamegen --fix all --publish --no-confirm --out porchlight` (2026-12-08) — #1: The Cinders show as "the Cinderss" (https://github.com/zeveck/porchlight/issues/1)
+- `--gamepad` ("Do --gamepad everywhere"; 2026-12-11)
 
 ## Settings
 - Platform: both (default) · Target: web (default) · Scope: medium (default; the request is content-heavy, so 50 costumes are made in sprite sheets) · Budget: $20 (default) · Rounds: 2
 - Feedback: on (shortcut Ctrl+Shift+F)
+- Gamepad: yes
 - Folder: /workspaces/gg-test1 (was essentially empty)
 
 ## Available
@@ -32,3 +34,7 @@
 
 - [x] #1 household plural: a family name ending in s takes no second s (data.js; 9608b7f). Text-only proof: collection screen with the Cinders focused ("The Cinders love the Knight. Jack collected!"), no console errors; the porch prompt uses the same name. Random draws unchanged, so no replays. Fresh review: no defects.
 - [x] pages.yml moved to the current two-job template (cache exclusions kept); published 2026-12-08, live check desktop + phone, issue closed by the push.
+
+## Change (2026-12-11): controller support (`--gamepad`)
+
+- [x] The whole game by controller, PlayStation names first (game/src/gamepad.js; the buttons' jobs are in main.js, "controller"). Play-tested with a pretend controller: every screen and menu, night 1 and The Big Night to the end. Without one, play is identical except the title's "Press any key or button, or click". Published.

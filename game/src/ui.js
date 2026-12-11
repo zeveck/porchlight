@@ -1,7 +1,11 @@
 // Immediate-mode UI: text, panels, buttons with keyboard focus, and the HUD.
 import { input } from './input.js';
 import { drawKindIcon, drawPowerIcon, drawCandy, drawPumpkin, drawWrappedCandy } from './art.js';
+import { BTN, hasButtons, splitButtons, isButton, buttonWidth, drawButton } from './gamepad.js';
 import { COSTUME, POWERS, KIND_NAMES, COLOR_HEX } from './data.js';
+
+// Is the controller what the player used last? Then prompts name its buttons.
+export const padOn = () => input.last === 'gamepad';
 
 export const ui = {
   g: null, LW: 0, LH: 0, toLogical: null, safe: { l: 0, r: 0, t: 0, b: 0 },
@@ -36,12 +40,23 @@ export const ui = {
   font(size) { return `${size}px Pixelify, monospace`; },
   text(str, x, y, size = 8, color = '#f2ead8', align = 'left', shadow = true, maxW) {
     const g = this.g;
+    if (hasButtons(str)) {   // controller buttons among the words
+      let at = x - (align === 'center' ? 0.5 : align === 'right' ? 1 : 0) * this.measure(str, size);
+      for (const part of splitButtons(str)) {
+        if (isButton(part)) drawButton(g, part, at, y, size); else this.text(part, at, y, size, color, 'left', shadow);
+        at += this.measure(part, size);
+      }
+      return;
+    }
     g.font = this.font(size);
     g.textAlign = align; g.textBaseline = 'alphabetic';
     if (shadow) { g.fillStyle = '#140f24'; for (const [dx, dy] of [[1, 1], [-0.6, 0.6], [0.6, -0.6], [0, 1]]) g.fillText(str, x + dx * size / 10, y + dy * size / 10, maxW); }
     g.fillStyle = color; g.fillText(str, x, y, maxW);
   },
-  measure(str, size) { this.g.font = this.font(size); return this.g.measureText(str).width; },
+  measure(str, size) {
+    if (hasButtons(str)) return splitButtons(str).reduce((w, p) => w + (isButton(p) ? buttonWidth(this.g, p, size) : this.measure(p, size)), 0);
+    this.g.font = this.font(size); return this.g.measureText(str).width;
+  },
   wrap(str, maxW, size) {
     const words = str.split(' '); const lines = []; let line = '';
     for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (this.measure(t, size) > maxW && line) { lines.push(line); line = wd; } else line = t; }
@@ -105,9 +120,10 @@ export function drawHud(w, SPR, touch, audioOn) {
   actions.sound = ui.button('hud-sound', '', bx, by, bs, bs, { noPulse: true, noNav: true, draw: (x, y) => drawSpeaker(g, x + 5, y + 6, audioOn) });
   actions.pause = ui.button('hud-pause', '', bx - bs - 6, by, bs, bs, { noPulse: true, noNav: true, draw: (x, y) => { g.fillStyle = '#f2ead8'; g.fillRect(x + 8, y + 6, 3, 12); g.fillRect(x + 14, y + 6, 3, 12); } });
   actions.map = ui.button('hud-map', '', bx - (bs + 6) * 2, by, bs, bs, { noPulse: true, noNav: true, draw: (x, y) => { g.fillStyle = '#c9a77a'; g.fillRect(x + 5, y + 6, 14, 12); g.fillStyle = '#7a5a3a'; g.fillRect(x + 9, y + 6, 1, 12); g.fillRect(x + 14, y + 6, 1, 12); g.fillStyle = '#e8423f'; g.fillRect(x + 11, y + 10, 2, 2); } });
+  if (padOn()) { ui.text(BTN.top, bx - (bs + 6) * 2 + bs / 2, by + bs + 9, 7, '', 'center'); ui.text(BTN.options, bx - bs - 6 + bs / 2, by + bs + 9, 7, '', 'center'); }
   if (w.reached && !w.night.finale) {
     const fw = 92;
-    actions.finish = ui.button('hud-finish', 'Finish night', Math.round(LW / 2 - fw / 2), y0, fw, 20, { accent: true, size: 9, noPulse: true, noNav: true });
+    actions.finish = ui.button('hud-finish', padOn() ? `Finish night ${BTN.r1}` : 'Finish night', Math.round(LW / 2 - fw / 2), y0, fw, 20, { accent: true, size: 9, noPulse: true, noNav: true });
   }
   // costume card
   const c = COSTUME[w.player.costume], pw = POWERS[c.power];
@@ -122,14 +138,14 @@ export function drawHud(w, SPR, touch, audioOn) {
   drawPowerIcon(g, c.power, cx + 36, cy + 30, 1);
   const p = w.player;
   const ready = p.cd <= 0;
-  ui.text(pw.name + (touch ? '' : ' (Shift)'), cx + 50, cy + 39, 7, ready ? '#ffd25e' : '#7a7090');
+  ui.text(pw.name + (padOn() ? ' ' + BTN.left : touch ? '' : ' (Shift)'), cx + 50, cy + 39, 7, ready ? '#ffd25e' : '#7a7090');
   if (!ready) { g.fillStyle = '#2a2438'; g.fillRect(cx + 36, cy + 42, cw - 42, 2); g.fillStyle = '#ffd25e'; g.fillRect(cx + 36, cy + 42, (cw - 42) * (1 - p.cd / p.cdMax), 2); }
   if (p.charmNext) ui.text('♥ half price', cx + cw - 4, cy + 12, 6, '#ff9ad0', 'right');
   // tutorial prompt
   if (w.tut && w.tut.text) {
     const land = LW > LH;
     const pwid = touch ? (land ? Math.min(250, LW - 200) : LW - 16) : Math.min(310, LW - 30);
-    const msg = touch ? w.tut.text.replace('press A', 'tap A').replace('The map (Tab)', 'The map button (top right)') : w.tut.text.replace('press A', 'press Space');
+    const msg = padOn() ? w.tut.text.replace('press A', `press ${BTN.bottom}`).replace('(Tab)', `(${BTN.top})`) : touch ? w.tut.text.replace('press A', 'tap A').replace('The map (Tab)', 'The map button (top right)') : w.tut.text.replace('press A', 'press Space');
     const lines = ui.wrap(msg, pwid - 12, 9);
     const ph = lines.length * 12 + 10;
     const px = Math.round(LW / 2 - pwid / 2), py = touch ? LH - S.b - ph - (land ? 6 : 88) : LH - S.b - ph - 60;
@@ -166,8 +182,8 @@ export function drawDialog(w, SPR, wardrobe) {
   let ans = null;
   if (d.options) {
     const tch = document.body.classList.contains('touch');
-    if (ui.button('dlg-yes', tch ? 'Yes' : 'Yes (1)', px + 44, by, 70, 18, { def: true })) ans = true;
-    if (ui.button('dlg-no', tch ? 'No' : 'No (2)', px + 122, by, 70, 18)) ans = false;
+    if (ui.button('dlg-yes', tch || padOn() ? 'Yes' : 'Yes (1)', px + 44, by, 70, 18, { def: true })) ans = true;
+    if (ui.button('dlg-no', padOn() ? `No ${BTN.right}` : tch ? 'No' : 'No (2)', px + 122, by, 70, 18)) ans = false;
     if (input.consume('one')) ans = true;
     if (input.consume('two') || input.consume('back')) ans = false;
   } else {
@@ -209,7 +225,7 @@ export function drawWardrobe(w, SPR, wardrobe, title, inPlay) {
   ui.text(`${list.length}/50 costumes`, px + pw - 10, narrow ? py + ph - 34 : py + 14, 7, '#b0a8c8', 'right');
   if (inPlay) {
     if (w.reached && !w.night.finale && ui.button('wr-finish', 'Finish night', px + pw - 92, py + ph - 26, 84, 18, { accent: true })) res = { finish: true };
-    if (ui.button('wr-close', 'Close', px + pw - (w.reached && !w.night.finale ? 160 : 70), py + ph - 26, 60, 18)) res = { close: true };
+    if (ui.button('wr-close', padOn() ? `Close ${BTN.right}` : 'Close', px + pw - (w.reached && !w.night.finale ? 160 : 70), py + ph - 26, 60, 18)) res = { close: true };
     if (input.consume('back')) res = { close: true };
   }
   return res;

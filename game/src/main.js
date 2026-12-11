@@ -7,7 +7,8 @@ import { COSTUMES, COSTUME, HOUSEHOLDS, NIGHTS, POWERS, KIND_NAMES, KINDS, COLOR
 import { generateTownSafe, findPath, TILE } from './town.js';
 import { createWorld, updateWorld, answerDialog, wearFromWardrobe, clueExact, wantedCostumes, kidPrice } from './world.js';
 import { buildSpriteCaches, buildStatic, buildLights, drawWorld, drawOverlays, drawMap, SPR } from './render.js';
-import { ui, drawHud, drawDialog, drawWardrobe } from './ui.js';
+import { ui, padOn, drawHud, drawDialog, drawWardrobe } from './ui.js';
+import { pad, BTN } from './gamepad.js';
 import { createFinale, updateFinale, drawFinale, drawFinaleUi } from './finale.js';
 
 const cv = document.getElementById('c');
@@ -52,9 +53,13 @@ function setupAudio() {
 function startAudio() {
   if (G.audioStarted) return;
   G.audioStarted = true;
-  initAudio(); applyVolumes();
+  // A controller's press doesn't let the browser play sound: then it waits for a key or a click.
+  if (soundAllowed()) { initAudio(); applyVolumes(); }
   musicForScreen();
 }
+const soundAllowed = () => !padOn() || !navigator.userActivation || navigator.userActivation.hasBeenActive;
+function wakeAudio() { if (G.audioStarted && !audioCtx() && soundAllowed()) { initAudio(); applyVolumes(); if (G.screen === 'pause') duckMusic(true); } }
+for (const ev of ['keydown', 'pointerup']) addEventListener(ev, wakeAudio, true);
 function musicForScreen() {
   if (!G.audioStarted) return;
   const sc = G.screen;
@@ -203,7 +208,7 @@ function draw(dt) {
     ui.begin(ctx, LW, LH, toLogical, safe, dt);
     drawOverlays(ctx, w, LW, LH, cam, ui);
     if (sc === 'play') drawPlayUi(w);
-    else if (sc === 'map') { ui.keyNav = false; drawMap(ctx, w, LW, LH, ui); if (ui.button('m-close', 'Close ✕', LW - safe.r - 66, safe.t + 4, 60, 18, { noNav: true }) || ui.taps.length) { ui.taps.length = 0; go('play'); } }
+    else if (sc === 'map') { ui.keyNav = false; drawMap(ctx, w, LW, LH, ui); if (ui.button('m-close', padOn() ? `Close ${BTN.right}` : 'Close ✕', LW - safe.r - 66, safe.t + 4, 60, 18, { noNav: true }) || ui.taps.length) { ui.taps.length = 0; go('play'); } }
     else drawPause();
   } else if (sc === 'finale') {
     drawFinale(wg, G.finale, LW, LH, G.world, G.world.staticC);
@@ -260,7 +265,8 @@ function drawPause() {
   const pw = 190, items = showReport ? 7 : 6, ph = 30 + items * 24;
   const px = Math.round(LW / 2 - pw / 2), py = Math.round(LH / 2 - ph / 2);
   ui.panel(px, py, pw, ph);
-  ui.text('Paused', LW / 2, py + 18, 12, '#ffd25e', 'center');
+  if (G.padLost) ui.text('Controller disconnected', LW / 2, py + 18, 10, '#ffd25e', 'center');
+  else ui.text('Paused', LW / 2, py + 18, 12, '#ffd25e', 'center');
   let y = py + 28;
   const B = (id, label, opts) => { const r = ui.button(id, label, px + 15, y, pw - 30, 19, opts); y += 24; return r; };
   if (B('p-resume', 'Resume', { def: true }) || input.consume('back') || input.consume('pause')) { go('play'); duckMusic(false); return; }
@@ -309,7 +315,7 @@ function drawTitle() {
   ctx.restore();
   ui.text('Match the costume. Light the jack.', LW / 2, ty + 14, 9, '#f2ead8', 'center');
   if (!G.audioStarted) {
-    const msg = input.touchMode ? 'Tap to start' : 'Press any key or click to start', mw = ui.measure(msg, 11) + 20;
+    const msg = input.touchMode ? 'Tap to start' : 'Press any key or button, or click', mw = ui.measure(msg, 11) + 20;
     ctx.fillStyle = 'rgba(20,15,36,0.8)'; ctx.fillRect(Math.round(LW / 2 - mw / 2), Math.round(ty + 26), Math.round(mw), 18);
     if (Math.sin(t * 4) > -0.4) ui.text(msg, LW / 2, ty + 39, 11, '#ffd25e', 'center');
     if (ui.taps.length || input.anyKey) { startAudio(); ui.taps.length = 0; input.pressed.clear(); sfx('ui-click'); }
@@ -332,6 +338,7 @@ function drawTitle() {
   const jacks = G.save.jacks.length, cos = G.save.wardrobe.length;
   const cl = `Jacks ${jacks}/50 · Costumes ${cos}/50`, cw2 = ui.measure(cl, 8) + 12;
   ctx.fillStyle = 'rgba(20,15,36,0.75)'; ctx.fillRect(Math.round(LW / 2 - cw2 / 2), LH - safe.b - 17, Math.round(cw2), 12);
+  if (padOn() && !audioCtx()) ui.text('Press a key or click for sound', LW - safe.r - 6, safe.t + 31, 7, '#f2ead8', 'right');
   ui.text(cl, LW / 2, LH - safe.b - 8, 8, '#b0a8c8', 'center');
   if (ui.button('t-sound', audio.muted ? 'Sound: off' : 'Sound: on', LW - safe.r - 70, safe.t + 6, 64, 16, { size: 7, noPulse: true })) toggleMute();
 }
@@ -358,7 +365,7 @@ function drawSelect() {
     } });
     if (clicked) { sfx('ui-click'); G.night = n.n; G.pick = null; go('intro'); return; }
   }
-  if (ui.button('s-back', 'Back', safe.l + 8, LH - safe.b - 24, 60, 18) || input.consume('back')) { sfx('ui-click'); go('title'); }
+  if (ui.button('s-back', backLabel(), safe.l + 8, LH - safe.b - 24, 60, 18) || input.consume('back')) { sfx('ui-click'); go('title'); }
 }
 
 function drawStar(g, x, y, on) {
@@ -374,7 +381,7 @@ function drawIntro() {
   const fake = { player: { costume: G.pick || (G.save.wardrobe.includes('spooky-white') ? 'spooky-white' : G.save.wardrobe[0]) } };
   const r = drawWardrobe(fake, SPR, G.save.wardrobe, `Night ${n.n}: ${n.name}. Light ${n.need} jacks. Pick your costume:`, false);
   if (r?.wear) { G.pick = r.wear; sfx('swap'); startNight(n.n, r.wear); return; }
-  if (ui.button('i-back', 'Back', safe.l + 8, LH - safe.b - 24, 60, 18) || input.consume('back')) { sfx('ui-click'); go('select'); }
+  if (ui.button('i-back', backLabel(), safe.l + 8, LH - safe.b - 24, 60, 18) || input.consume('back')) { sfx('ui-click'); go('select'); }
 }
 
 function drawComplete() {
@@ -408,6 +415,7 @@ function drawCollection() {
   ui.text('Collection', LW / 2, safe.t + 18, 13, '#ffd25e', 'center');
   if (ui.button('co-jacks', `Jacks ${G.save.jacks.length}/50`, LW / 2 - 104, safe.t + 24, 100, 16, { size: 8, accent: G.collTab === 'jacks' })) G.collTab = 'jacks';
   if (ui.button('co-cos', `Costumes ${G.save.wardrobe.length}/50`, LW / 2 + 4, safe.t + 24, 100, 16, { size: 8, accent: G.collTab === 'costumes' })) G.collTab = 'costumes';
+  if (padOn() && LW > 260) { ui.text(BTN.l1, LW / 2 - 116, safe.t + 35, 8, '', 'center'); ui.text(BTN.r1, LW / 2 + 116, safe.t + 35, 8, '', 'center'); }
   const top = safe.t + 46, bottom = LH - safe.b - 44;
   const cell = Math.min((LW - 20 - safe.l - safe.r) / 10, (bottom - top) / 5);
   const gx = LW / 2 - cell * 5;
@@ -440,7 +448,7 @@ function drawCollection() {
     }
   }
   if (focusInfo) ui.text(focusInfo, LW / 2, bottom + 12, 8, '#f2ead8', 'center', true, LW - 20);
-  if (ui.button('co-back', 'Back', safe.l + 8, LH - safe.b - 24, 60, 18) || input.consume('back')) { sfx('ui-click'); go('title'); }
+  if (ui.button('co-back', backLabel(), safe.l + 8, LH - safe.b - 24, 60, 18) || input.consume('back')) { sfx('ui-click'); go('title'); }
 }
 const cap = s2 => s2.charAt(0).toUpperCase() + s2.slice(1);
 
@@ -472,7 +480,8 @@ function drawHowto() {
     ui.costumeSprite(SPR, 'critter-pink', 22, 2, 1);
   }
   ctx.restore();
-  pg.lines.forEach((ln, i) => ui.wrap(ln, pw - 30, 8).forEach((l2, j) => ui.text(l2, LW / 2, py + 116 + i * 28 + j * 11, 8, '#f2ead8', 'center')));
+  const forPad = ln => padOn() ? ln.replace('press A', `press ${BTN.bottom}`).replace('Shift / PWR', BTN.left) : ln;
+  pg.lines.forEach((ln, i) => ui.wrap(forPad(ln), pw - 30, 8).forEach((l2, j) => ui.text(l2, LW / 2, py + 116 + i * 28 + j * 11, 8, '#f2ead8', 'center')));
   const by = py + ph - 26;
   if (G.howPage > 0 && ui.button('h-prev', 'Back', px + 10, by, 60, 18)) { G.howPage--; sfx('ui-click'); }
   const last = G.howPage === HOW.length - 1;
@@ -480,7 +489,10 @@ function drawHowto() {
     sfx('ui-click');
     if (last) { G.save.seenHowTo = true; writeSave(G.save); go(G.returnTo === 'pause' ? 'pause' : 'title'); if (G.returnTo === 'pause') duckMusic(true); } else G.howPage++;
   }
-  if (showReport && !input.touchMode) ui.text('Ctrl+Shift+F: report a bug', LW / 2, by + 12, 7, '#b0a8c8', 'center');
+  if (padOn()) {
+    if (G.howPage !== 1) ui.text(`${BTN.top} map · ${BTN.options} pause`, LW / 2, pw < 300 ? by - 7 : by + 12, 7, '#b0a8c8', 'center');
+    if (!pad.standard && G.howPage === 0) ui.text('Controllers work best in Chrome or Edge', LW / 2, pw < 300 ? by - 20 : by - 7, 7, '#b0a8c8', 'center', true, pw - 10);
+  } else if (showReport && !input.touchMode) ui.text('Ctrl+Shift+F: report a bug', LW / 2, by + 12, 7, '#b0a8c8', 'center');
   if (input.consume('back')) go(G.returnTo === 'pause' ? 'pause' : 'title');
 }
 
@@ -508,11 +520,45 @@ function drawError() {
   if (ui.button('e-title', 'Title', LW / 2 + 6, LH / 2, 64, 18)) go('title');
 }
 
+// ---------- controller ----------
+// Reading it, and its button shapes, are in gamepad.js. Here its buttons become the game's own actions.
+const backLabel = () => padOn() ? `Back ${BTN.right}` : 'Back';
+let padPlace = null, padDialog = null;
+function pollPad() {
+  const ev = pad.poll(performance.now());
+  if (ev.lost && padOn() && (G.screen === 'play' || G.screen === 'map')) { go('pause'); duckMusic(true); G.padLost = true; }
+  if (pad.connected || !padOn() || G.screen !== 'pause') G.padLost = false;
+  // "Report a bug" needs a keyboard: the controller only closes it
+  if (fb?.isOpen) { pad.x = pad.y = 0; if (ev.pressed.includes(1)) fb.close(); return; }
+  if (ev.used) {
+    input.last = 'gamepad';
+    if (input.touchMode) { setTouchMode(false); input.stick.active = false; }
+    if (ev.button) { input.anyKey = true; wakeAudio(); }
+  }
+  for (const i of ev.pressed) padPress(i);
+  // A menu or a question that opens mid-walk waits for the stick to be let go before it moves.
+  const dialog = G.world?.dialog ?? null;
+  if (padPlace !== G.screen || padDialog !== dialog) { padPlace = G.screen; padDialog = dialog; pad.waitLetGo = true; }
+  else if (ev.dir && (G.screen !== 'play' || dialog)) input.press(ev.dir);
+}
+function padPress(i) {
+  const sc = G.screen, w = G.world, walking = sc === 'play' && !w.dialog;
+  if (i === 0) input.press('act');
+  else if (i === 1) { if (!walking && sc !== 'finale') input.press('back'); }
+  else if (i === 2) input.press('power');
+  else if (i === 3) input.press('map');
+  else if (i === 4 || i === 5) {
+    if (sc === 'collection') { G.collTab = i === 4 ? 'jacks' : 'costumes'; ui.focus = i === 4 ? 'co-jacks' : 'co-cos'; sfx('ui-click'); }
+    else if (i === 5 && walking && w.reached && !w.night.finale) endNight(true);
+  } else if (i === 9) input.press(sc === 'map' ? 'map' : sc === 'finale' ? 'back' : 'pause');
+}
+
 // ---------- loop ----------
 const STEP = 1 / 60;
 let acc = 0, last = performance.now();
 function frame(now) {
   let dt = Math.min(0.25, (now - last) / 1000); last = now;
+  pollPad();
   acc += dt * G.timeScale;
   let steps = 0;
   while (acc >= STEP && steps < 8 * G.timeScale) { update(STEP); acc -= STEP; steps++; if (steps === 1) { /* keep latched presses for draw */ } }
@@ -567,7 +613,7 @@ if (fb) {
       build: window.desktop ? `desktop app (${window.desktop.platform})` : 'web',
       browser: navigator.userAgent,
       screen: `${innerWidth}x${innerHeight} @${devicePixelRatio}x`,
-      input: st.touch ? 'touch' : 'keyboard and mouse',
+      input: padOn() ? `controller (${pad.id})` : st.touch ? 'touch' : 'keyboard and mouse',
       state: flat(JSON.stringify(brief)),
       errors: reportErrors.join(' | ') || 'none',
     };
@@ -602,7 +648,7 @@ if ('serviceWorker' in navigator && (!local || params.has('sw'))) navigator.serv
 window.__game = {
   state: () => {
     const w = G.world;
-    const base = { screen: G.screen, audioStarted: G.audioStarted, touch: input.touchMode, view: { LW, LH, s } };
+    const base = { screen: G.screen, audioStarted: G.audioStarted, touch: input.touchMode, input: input.last, controller: pad.connected ? pad.id : null, view: { LW, LH, s } };
     if (!w) return base;
     return {
       ...base, night: w.night.n, need: w.need, lit: w.lit, candy: w.candy, reached: w.reached,
