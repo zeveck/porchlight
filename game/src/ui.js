@@ -193,6 +193,9 @@ export function drawDialog(w, SPR, wardrobe) {
   return ans;
 }
 
+// Which row the closet shows first, kept between frames.
+const wardScroll = { top: 0, focus: null };
+
 // The wardrobe grid (home closet, and the costume pick before a night). Returns {wear: id} or {close:true} or {finish:true}.
 export function drawWardrobe(w, SPR, wardrobe, title, inPlay) {
   const LW = ui.LW, LH = ui.LH, S = ui.safe, g = ui.g;
@@ -201,20 +204,57 @@ export function drawWardrobe(w, SPR, wardrobe, title, inPlay) {
   ui.panel(px, py, pw, ph);
   const narrow = pw < 300;
   ui.text(title, LW / 2, py + 14, narrow ? 8 : 9, '#ffd25e', 'center', true, pw - (narrow ? 12 : 90));
-  const cell = 36, cols = Math.max(1, Math.floor((pw - 16) / cell));
-  const rowsVis = Math.max(1, Math.floor((ph - 70) / 42));
   const list = wardrobe.slice().sort((a, b) => COSTUME[a].idx - COSTUME[b].idx);
+  const rowsVis = Math.max(1, Math.floor((ph - 70) / 42));
+  // More rows than fit: one column goes to a strip of up/down arrows for the mouse and touch.
+  const cell = 36, fullCols = Math.max(1, Math.floor((pw - 16) / cell));
+  const more = Math.ceil(list.length / fullCols) > rowsVis;
+  const cols = more ? Math.max(1, Math.floor((pw - 32) / cell)) : fullCols;
+  const rows = Math.ceil(list.length / cols), maxTop = Math.max(0, rows - rowsVis);
+  // Scrolling: follows the focus (kept off the edge rows, so the next row is always drawn and reachable), and the arrows.
   const focusIdx = list.findIndex(id => ui.focus === 'wr-' + id);
-  const topRow = Math.max(0, Math.min(Math.floor(Math.max(0, focusIdx) / cols) - rowsVis + 1, Math.ceil(list.length / cols) - rowsVis));
+  const fresh = !ui.prevButtons.some(b => b.id.startsWith('wr-'));
+  // (Not when the focus only jumped because the arrows scrolled the old one out of view.)
+  if (fresh || (ui.focus !== wardScroll.focus && ui.prevButtons.some(b => b.id === wardScroll.focus))) {
+    if (fresh) wardScroll.top = 0;
+    const at = focusIdx >= 0 ? focusIdx : fresh && w && w.player ? Math.max(0, list.indexOf(w.player.costume)) : -1;
+    if (at >= 0) {
+      const fr = Math.floor(at / cols), m = rowsVis >= 3 ? 1 : 0;
+      const lo = fr - rowsVis + 1 + (fr < rows - 1 ? m : 0), hi = fr - (fr > 0 ? m : 0);
+      wardScroll.top = Math.max(lo, Math.min(hi, wardScroll.top));
+    }
+  }
+  wardScroll.focus = ui.focus;
+  const topRow = wardScroll.top = Math.max(0, Math.min(maxTop, wardScroll.top));
   let res = null;
-  const gx = px + Math.round((pw - cols * cell) / 2);
+  const gx = px + Math.round((pw - cols * cell - (more ? 16 : 0)) / 2);
   list.forEach((id, i) => {
     const r = Math.floor(i / cols) - topRow, c = i % cols;
-    if (r < 0 || r >= rowsVis) return;
     const x = gx + c * cell, y = py + 24 + r * 42;
+    // The rows just outside the view can still be reached by keys and the controller (they scroll into view).
+    if (r === -1 || r === rowsVis) { if (focusIdx >= 0) ui.buttons.push({ id: 'wr-' + id, x: x + 2, y, w: cell - 4, h: 40 }); return; }
+    if (r < 0 || r >= rowsVis) return;
     const worn = w && w.player && w.player.costume === id;
     if (ui.button('wr-' + id, '', x + 2, y, cell - 4, 40, { def: worn, noPulse: false, draw: (bx, by) => ui.costumeSprite(SPR, id, bx + (cell - 4) / 2, by + 39, 0.9) })) res = { wear: id };
   });
+  if (more) {
+    const ax = gx + cols * cell + 2, ah = Math.floor((rowsVis * 42 - 6) / 2);
+    let keep = ui.focus;
+    const arrow = up => (bx, by, bw, bh) => {
+      g.fillStyle = (up ? topRow > 0 : topRow < maxTop) ? '#f2ead8' : '#7a7090';
+      const cx = bx + bw / 2, cy = by + bh / 2;
+      for (let k = 0; k < 4; k++) g.fillRect(cx - k, up ? cy - 2 + k : cy + 1 - k, k * 2 + 1, 1);
+    };
+    if (ui.button('wr-up', '', ax, py + 24, 14, ah, { noNav: true, noPulse: true, disabled: topRow <= 0, draw: arrow(true) })) wardScroll.top--;
+    if (ui.button('wr-down', '', ax, py + 24 + ah + 4, 14, ah, { noNav: true, noPulse: true, disabled: topRow >= maxTop, draw: arrow(false) })) wardScroll.top++;
+    // A scroll carries the focus along, in its column, so the next key press doesn't scroll back.
+    const t = Math.max(0, Math.min(maxTop, wardScroll.top));
+    if (t !== topRow && focusIdx >= 0) {
+      const fr = Math.max(t, Math.min(t + rowsVis - 1, Math.floor(focusIdx / cols)));
+      keep = 'wr-' + list[Math.min(list.length - 1, fr * cols + focusIdx % cols)];
+    }
+    ui.focus = wardScroll.focus = keep;
+  }
   const f = list.find(id => ui.focus === 'wr-' + id) || (w && w.player ? w.player.costume : list[0]);
   if (f) {
     const c = COSTUME[f], p = POWERS[c.power];

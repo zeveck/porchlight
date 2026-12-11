@@ -8,6 +8,7 @@
 - 2026-11-14: Report a bug: updated to the fixed form (gh-feedback 2026.11.14)
 - `/gamegen:gamegen --fix all --publish --no-confirm --out porchlight` (2026-12-08) — #1: The Cinders show as "the Cinderss" (https://github.com/zeveck/porchlight/issues/1)
 - `--gamepad` ("Do --gamepad everywhere"; 2026-12-11)
+- `--fix` (2026-12-11) — #2: The closet can't reach its last row of costumes (https://github.com/zeveck/porchlight/issues/2)
 
 ## Settings
 - Platform: both (default) · Target: web (default) · Scope: medium (default; the request is content-heavy, so 50 costumes are made in sprite sheets) · Budget: $20 (default) · Rounds: 2
@@ -38,3 +39,7 @@
 ## Change (2026-12-11): controller support (`--gamepad`)
 
 - [x] The whole game by controller, PlayStation names first (game/src/gamepad.js; the buttons' jobs are in main.js, "controller"). Play-tested with a pretend controller: every screen and menu, night 1 and The Big Night to the end. Without one, play is identical except the title's "Press any key or button, or click". Published.
+
+## Fix (2026-12-11): issue #2
+
+- [x] #2 closet scrolling (ui.js, drawWardrobe): the view keeps the focused costume off the edge rows, so the next row is always shown, and the rows just outside the view stay reachable by keys and the controller; when there are more rows than fit, a column gives way to up/down arrows for the mouse and touch. Proof, all 50 costumes, desktop 1280x720, phone upright 390x844 and sideways 844x390: the last costume picked by keys before a night, by mouse/touch with the arrows, and by controller in the closet at home; keys back up to the first. A closet that fits looks the same as before (screenshots compared; only the moving street differs). Fresh review: one finding, fixed (after scrolling with the arrows the focus stayed on a hidden costume, so the next key press scrolled back; the focus now moves along with the view), re-tested: arrows then keys reach the last costume at all three sizes.
