@@ -9,12 +9,13 @@
 - `/gamegen:gamegen --fix all --publish --no-confirm --out porchlight` (2026-12-08) — #1: The Cinders show as "the Cinderss" (https://github.com/zeveck/porchlight/issues/1)
 - `--gamepad` ("Do --gamepad everywhere"; 2026-12-11)
 - `--fix` (2026-12-11) — #2: The closet can't reach its last row of costumes (https://github.com/zeveck/porchlight/issues/2)
+- `/gamegen --fix #3 --publish --no-confirm` (2026-12-12) — #3: How to play, page 2: the pink badge covers part of the title (https://github.com/zeveck/porchlight/issues/3)
 
 ## Settings
 - Platform: both (default) · Target: web (default) · Scope: medium (default; the request is content-heavy, so 50 costumes are made in sprite sheets) · Budget: $20 (default) · Rounds: 2
 - Feedback: on (shortcut Ctrl+Shift+F)
 - Gamepad: yes
-- Folder: /workspaces/gg-test1 (was essentially empty)
+- Folder: gg-test1 (was essentially empty)
 
 ## Available
 - OpenAI (imagegen2, anim8gen): ok · Gemini (nanogen): ok · ElevenLabs (audiogen): ok, restricted key; plan settled by first sound = PAID (128 kbps worked), no credit line
@@ -43,3 +44,7 @@
 ## Fix (2026-12-11): issue #2
 
 - [x] #2 closet scrolling (ui.js, drawWardrobe): the view keeps the focused costume off the edge rows, so the next row is always shown, and the rows just outside the view stay reachable by keys and the controller; when there are more rows than fit, a column gives way to up/down arrows for the mouse and touch. Proof, all 50 costumes, desktop 1280x720, phone upright 390x844 and sideways 844x390: the last costume picked by keys before a night, by mouse/touch with the arrows, and by controller in the closet at home; keys back up to the first. A closet that fits looks the same as before (screenshots compared; only the moving street differs). Fresh review: one finding, fixed (after scrolling with the arrows the focus stayed on a hidden costume, so the next key press scrolled back; the focus now moves along with the view), re-tested: arrows then keys reach the last costume at all three sizes.
+
+## Fix (2026-12-12): issue #3, then publish
+
+- [x] #3 How to play, page 2: the kid's badge moves beside the kid's head when the panel is wide, or stays above it with the picture moved down on a narrow phone, so it never covers the title. On the same screen, a paragraph that wraps to three lines (narrow phones) no longer runs into the next one, and the panel fits its text and the controller hints: taller where there's room, wider on a sideways phone, and on the shortest screens (740x360) the picture shrinks so the text never runs into the buttons. Text/menu proof: all three pages at 1280x720, 800x600, 844x390, 740x360, 667x375, 390x844 and 360x640, with and without a controller (standard and not), no console errors. No play code touched, so no replays.

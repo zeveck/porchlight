@@ -459,13 +459,35 @@ const HOW = [
 ];
 function drawHowto() {
   const pg = HOW[G.howPage];
-  const pw = Math.min(LW - 20, 360), ph = Math.min(LH - 20, 210);
+  const forPad = ln => padOn() ? ln.replace('press A', `press ${BTN.bottom}`).replace('Shift / PWR', BTN.left) : ln;
+  const wrapAt = w => pg.lines.map(ln => ui.wrap(forPad(ln), w - 30, 8));
+  const heightOf = wl => wl.reduce((h, l) => h + l.length * 11 + 6, -6);
+  // On a short, wide screen (a phone on its side) the panel can't grow taller, so it grows wider
+  // instead, letting each paragraph fit on fewer lines above the buttons.
+  let pw = Math.min(LW - 20, 360);
+  if (116 + heightOf(wrapAt(pw)) + 34 > LH - 20 && LW - 20 > pw) pw = Math.min(LW - 20, 440);
+  // Page 2's kid badge must clear the title: beside the kid's head when the panel is wide
+  // enough, otherwise above it, with that page's picture moved down to make room.
+  const badgeBeside = pw / 2 >= 104;
+  const drop = G.howPage === 1 && !badgeBeside ? 32 : 0;
+  // The panel grows to fit the text when it wraps to more lines (a narrow phone).
+  const wrapped = wrapAt(pw);
+  const textH = heightOf(wrapped);
+  // Room for the controller hints drawn just above the buttons (below them on a wide panel).
+  const padHints = !padOn() ? 0 : (G.howPage !== 1 && pw < 300 ? 1 : 0) + (!pad.standard && G.howPage === 0 ? 1 : 0);
+  const need = 116 + drop + textH + 34 + padHints * 13;
+  const ph = Math.min(LH - 20, Math.max(210, need));
   const px = Math.round(LW / 2 - pw / 2), py = Math.round(LH / 2 - ph / 2);
+  // Too short even so (a small phone on its side): the text moves up and the picture shrinks
+  // to fit between the title and the text.
+  const squeeze = Math.max(0, need - ph);
+  const textY = py + 116 + drop - squeeze;
+  const sc = squeeze ? Math.max(0.5, Math.min(1.8, (textY - 12 - (py + 28 + drop)) / 38)) : 1.8;
   ui.panel(px, py, pw, ph);
   ui.text(pg.title, LW / 2, py + 20, 12, '#ffd25e', 'center');
   // little scene with real sprites, drawn at 1.8x
-  const sy = py + 92, cx = LW / 2;
-  ctx.save(); ctx.translate(cx, sy); ctx.scale(1.8, 1.8);
+  const sy = squeeze ? textY - 12 - 2 * sc : py + 92 + drop, cx = LW / 2;
+  ctx.save(); ctx.translate(cx, sy); ctx.scale(sc, sc);
   if (G.howPage === 0) {
     drawPumpkin(ctx, -30, -16, {}); ctx.fillStyle = '#140f24'; ctx.fillRect(-13, -31, 15, 15); ctx.fillStyle = '#c9a77a'; ctx.fillRect(-12, -30, 13, 13); drawKindIcon(ctx, 'critter', -11, -29);
     ['pink', 'orange', 'brown'].forEach((c, i) => { ctx.fillStyle = '#140f24'; ctx.fillRect(-33 + i * 7, -27, 6, 6); ctx.fillStyle = COLOR_HEX[c]; ctx.fillRect(-32 + i * 7, -26, 4, 4); });
@@ -473,15 +495,17 @@ function drawHowto() {
   } else if (G.howPage === 1) {
     ui.costumeSprite(SPR, 'spooky-white', -22, 2, 1);
     ui.costumeSprite(SPR, 'critter-pink', 22, 2, 1);
-    ctx.fillStyle = '#140f24'; ctx.beginPath(); ctx.arc(22, -46, 8, 0, 7); ctx.fill();
-    ctx.fillStyle = COLOR_HEX.pink; ctx.beginPath(); ctx.arc(22, -46, 7, 0, 7); ctx.fill(); drawKindIcon(ctx, 'critter', 16.5, -51.5);
+    const bx = badgeBeside ? 48 : 22, byy = badgeBeside ? -26 : -46;
+    ctx.fillStyle = '#140f24'; ctx.beginPath(); ctx.arc(bx, byy, 8, 0, 7); ctx.fill();
+    ctx.fillStyle = COLOR_HEX.pink; ctx.beginPath(); ctx.arc(bx, byy, 7, 0, 7); ctx.fill(); drawKindIcon(ctx, 'critter', bx - 5.5, byy - 5.5);
   } else {
     drawPumpkin(ctx, -36, -18, { carved: true, lit: true, face: { eyes: 0, mouth: 1 }, scale: 1.4 });
     ui.costumeSprite(SPR, 'critter-pink', 22, 2, 1);
   }
   ctx.restore();
-  const forPad = ln => padOn() ? ln.replace('press A', `press ${BTN.bottom}`).replace('Shift / PWR', BTN.left) : ln;
-  pg.lines.forEach((ln, i) => ui.wrap(forPad(ln), pw - 30, 8).forEach((l2, j) => ui.text(l2, LW / 2, py + 116 + i * 28 + j * 11, 8, '#f2ead8', 'center')));
+  // Each paragraph starts below the last one, however many lines it wrapped to.
+  let ty = textY;
+  wrapped.forEach(wl => { wl.forEach((l2, j) => ui.text(l2, LW / 2, ty + j * 11, 8, '#f2ead8', 'center')); ty += wl.length * 11 + 6; });
   const by = py + ph - 26;
   if (G.howPage > 0 && ui.button('h-prev', 'Back', px + 10, by, 60, 18)) { G.howPage--; sfx('ui-click'); }
   const last = G.howPage === HOW.length - 1;
