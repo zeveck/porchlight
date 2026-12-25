@@ -114,7 +114,9 @@ export function initInput(canvas, buttons) {
   }
   for (const ev of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'dblclick', 'contextmenu'])
     document.addEventListener(ev, e => { if (forReport(e)) return; if (e.target.closest?.('canvas, .tbtn, #touch')) e.preventDefault(); }, { passive: false });
-  if (matchMedia('(pointer: coarse)').matches) setTouchMode(true);
+  // Windows is a computer, whatever its browser says about touch (Chrome there can claim a touchscreen that isn't there, and no mouse);
+  // a real touch still turns this on
+  if (!/Windows NT/.test(navigator.userAgent) && matchMedia('(pointer: coarse)').matches) setTouchMode(true);
 }
 
 export function setTouchMode(on) {
