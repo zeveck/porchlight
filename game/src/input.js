@@ -44,8 +44,7 @@ export const input = {
 };
 
 // While the bug-report form is open, the player is typing: the game leaves every input alone.
-const reportEl = () => document.getElementById('report');
-const forReport = e => { const fb = reportEl(); return !!fb && (e.composedPath?.().includes(fb) || document.activeElement === fb); };
+const forReport = e => !!window.gameReport?.isOpen() || !!e.composedPath?.().some(n => n.id === 'report');
 
 function first() {
   if (input.onFirstInput) { const f = input.onFirstInput; input.onFirstInput = null; f(); }

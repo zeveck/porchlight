@@ -17,6 +17,21 @@ function stickDir(x, y, was) {
   return d;
 }
 
+// The controller in use: the last one with a button down or a stick moved, else the first. A browser can
+// list one controller twice, the first a copy that never changes.
+let padIndex = null;
+const lastAxes = {};
+function activePad() {
+  let pads = [];
+  try { pads = [...(navigator.getGamepads?.() || [])].filter(p => p?.connected); } catch { /* not allowed here */ }
+  // A stick counts when it moves, not where it rests (one can rest off-centre).
+  const used = pads.find(p => p.buttons.some(b => b.pressed)
+    || p.axes.some((a, i) => Math.abs(a - (lastAxes[p.index]?.[i] ?? a)) > 0.5));
+  for (const p of pads) if (!lastAxes[p.index] || p === used) lastAxes[p.index] = [...p.axes];
+  if (used) padIndex = used.index;
+  return pads.find(p => p.index === padIndex) || pads[0] || null;
+}
+
 export const pad = {
   id: '', family: 'xbox', standard: true, connected: false,
   x: 0, y: 0,              // walking, from the stick or the d-pad
@@ -33,8 +48,7 @@ export const pad = {
   // was used at all, whether any button went down, and whether the controller has just gone.
   poll(ms) {
     const out = { pressed: [], dir: null, used: false, button: false, lost: false };
-    let p = null;
-    try { for (const q of navigator.getGamepads?.() || []) if (q && q.connected) { p = q; break; } } catch { /* not allowed here */ }
+    const p = activePad();
     if (!p) {
       out.lost = this.connected;
       this.connected = false; this.x = this.y = 0; this.held = []; this.stick = null;
@@ -77,15 +91,15 @@ export const pad = {
 
 // ---------- button names and shapes ----------
 // Each button is one private-use character, so it can sit inside any line ui.text draws.
-export const BTN = { bottom: '', right: '', left: '', top: '', l1: '', r1: '', options: '' };
+export const BTN = { bottom: '', right: '', left: '', top: '', l1: '', r1: '', options: '', create: '' };
 const POS = Object.fromEntries(Object.entries(BTN).map(([k, v]) => [v, k]));
 const NAMES = {
-  ps: { l1: 'L1', r1: 'R1', options: 'Options' },
-  xbox: { bottom: 'A', right: 'B', left: 'X', top: 'Y', l1: 'LB', r1: 'RB', options: 'Menu' },
-  nintendo: { bottom: 'B', right: 'A', left: 'Y', top: 'X', l1: 'L', r1: 'R', options: '+' },
+  ps: { l1: 'L1', r1: 'R1', options: 'Options', create: 'Create' },
+  xbox: { bottom: 'A', right: 'B', left: 'X', top: 'Y', l1: 'LB', r1: 'RB', options: 'Menu', create: 'View' },
+  nintendo: { bottom: 'B', right: 'A', left: 'Y', top: 'X', l1: 'L', r1: 'R', options: '+', create: '-' },
 };
-export const hasButtons = s => /[-]/.test(s);
-export const splitButtons = s => s.split(/([-])/).filter(Boolean);
+export const hasButtons = s => /[-]/.test(s);
+export const splitButtons = s => s.split(/([-])/).filter(Boolean);
 export const isButton = s => s in POS;
 const radius = size => size * 0.66;
 const nameFont = r => `${r * 1.3}px Pixelify, monospace`;

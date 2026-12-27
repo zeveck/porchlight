@@ -48,3 +48,5 @@
 ## Fix (2026-12-12): issue #3, then publish
 
 - [x] #3 How to play, page 2: the kid's badge moves beside the kid's head when the panel is wide, or stays above it with the picture moved down on a narrow phone, so it never covers the title. On the same screen, a paragraph that wraps to three lines (narrow phones) no longer runs into the next one, and the panel fits its text and the controller hints: taller where there's room, wider on a sideways phone, and on the shortest screens (740x360) the picture shrinks so the text never runs into the buttons. Text/menu proof: all three pages at 1280x720, 800x600, 844x390, 740x360, 667x375, 390x844 and 360x640, with and without a controller (standard and not), no console errors. No play code touched, so no replays.
+
+- [x] Change (2026-12-27): "Report a bug" files reports itself through the shared report server, with the screenshot, Speak and the controller in the form, on gamegen's report.js. Holding Create for a second opens it from anywhere (Create did nothing before). The controller in use is the one being pressed, not the first listed.

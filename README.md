@@ -84,8 +84,8 @@ the candy haul.
 - On a phone, drag anywhere on the left side to walk, and tap **A** to knock
   or trade. It works held sideways or upright. You can install it from your
   browser's menu to play full screen, even offline.
-- Found a bug? Pause and pick "Report a bug", or press Ctrl+Shift+F (you'll
-  need a GitHub account).
+- Found a bug? Pause and pick "Report a bug", press Ctrl+Shift+F, or hold
+  Create on a controller for a second.
 
 The sign on a pumpkin shows the *kind* of costume the house loves. Knock in a
 close costume (the same kind or the same color) and they'll tell you the exact
