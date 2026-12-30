@@ -11,6 +11,8 @@ export function initAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   ctx = new AC();
+  // The computer's sound can fail for a moment. Clear it, or Chrome can stay stuck; the next press starts it again (main.js wakeAudio).
+  ctx.addEventListener('error', () => ctx.suspend().catch(() => {}));
   master = ctx.createGain(); master.connect(ctx.destination);
   musicGain = ctx.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master);
   sfxGain = ctx.createGain(); sfxGain.gain.value = 0.8; sfxGain.connect(master);

@@ -58,7 +58,7 @@ function startAudio() {
   musicForScreen();
 }
 const soundAllowed = () => !padOn() || !navigator.userActivation || navigator.userActivation.hasBeenActive;
-function wakeAudio() { if (G.audioStarted && !audioCtx() && soundAllowed()) { initAudio(); applyVolumes(); if (G.screen === 'pause') duckMusic(true); } }
+function wakeAudio() { if (G.audioStarted && (!audioCtx() || audioCtx().state === 'suspended') && soundAllowed()) { initAudio(); applyVolumes(); if (G.screen === 'pause' || (G.screen === 'howto' && G.returnTo === 'pause')) duckMusic(true); } }
 for (const ev of ['keydown', 'pointerup']) addEventListener(ev, wakeAudio, true);
 function musicForScreen() {
   if (!G.audioStarted) return;
